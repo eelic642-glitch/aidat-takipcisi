@@ -123,7 +123,7 @@ body.typing .sheet{padding-bottom:16px}
 .sh-h{display:flex;align-items:center;gap:14px;margin-bottom:16px}
 .sh-h h2{font-size:24px}.sh-h p{margin:2px 0 0;color:var(--mute)}
 .sh-h .badge{width:56px;height:56px;font-size:22px;border-radius:16px}
-.x{margin-left:auto;width:44px;height:44px;border-radius:22px;border:0;background:var(--soft);font-size:22px;color:var(--ink)}
+.xb{margin-left:auto;width:44px;height:44px;border-radius:22px;border:0;background:var(--soft);font-size:22px;color:var(--ink)}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;border-radius:14px;background:var(--soft);border:0;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
 .act svg{width:22px;height:22px}.act[aria-disabled=true]{opacity:.4;pointer-events:none}
@@ -218,7 +218,19 @@ $('tabs').innerHTML=TABS.map(([k,l])=>`<button data-a="go" data-v="${k}">${ic(k)
 
 /* ---------- veri ---------- */
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(K)||'null');if(d)Object.assign(S,d)}catch(e){}}
-function saveLocal(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+let demo=false;
+// ?demo: mağaza ekran görüntüleri için örnek veri; hiçbir şey kaydedilmez.
+function loadDemo(){
+  const names=['Ayşe Yılmaz','Mehmet Kaya','Zeynep Demir','Ali Çelik','Elif Şahin','Can Aydın','Selin Arslan','Burak Koç','Deniz Öztürk','Emre Polat','Gül Aksoy','Murat Yıldız'];
+  const y=now.getFullYear(),m=now.getMonth()+1,ms=[];for(let i=5;i>=0;i--){let mm=m-i,yy=y;if(mm<1){mm+=12;yy--}ms.push(ym(yy,mm))}
+  const flats=names.map((n,i)=>({id:'d'+i,no:String(i+1),owner:n,phone:'0532 000 00 '+String(10+i)}));const pays={};
+  flats.forEach((f,i)=>ms.forEach((k,j)=>{const last=j===ms.length-1;if((i*7+j*3)%11===4&&!last)return;if(last&&[1,4,6,9,11].includes(i))return;
+    pays[f.id+'_'+k]={flat:f.id,m:k,amt:1250,at:k+'-0'+(2+(i%7)),ts:i}}));
+  const E=[['Elektrik','Ortak alan elektriği',2350],['Temizlik','Merdiven temizliği',1800],['Su','Ortak su faturası',950],['Asansör bakımı','Aylık bakım',3500],['Kapıcı','Kapıcı maaşı',6000]];
+  const exps=[];ms.forEach((k,j)=>E.forEach((e,i)=>{if((i+j)%3===2&&i!==4)return;exps.push({id:'e'+j+'_'+i,date:k+'-'+String(3+i*4).padStart(2,'0'),cat:e[0],desc:e[1],amt:e[2]+((j*i)%3)*100})}));
+  Object.assign(S,{cfg:{name:'Lale Apartmanı',fee:1250,start:ms[0],open:12500},flats,pays,exps});demo=true;
+}
+function saveLocal(){if(demo)return;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 function apply(col,id,data){
   if(col==='cfg'){S.cfg={...S.cfg,...data};return}
   if(col==='pays'){if(data)S.pays[id]=data;else delete S.pays[id];return}
@@ -374,7 +386,8 @@ function vAyar(){
     <button class="btn pri">Kaydet</button></form></section>
   ${local?`<section class="card edit"><h2>Yedek</h2><p class="hint" style="margin-bottom:12px">${bk?'Son yedek: '+esc(dLabel(bk))+'. ':''}Veriler yalnızca bu telefonda. Ayda bir yedek alıp WhatsApp’a ya da Drive’a kaydedin.</p>
     <div class="bk"><button class="btn pri" data-a="backup">Yedek al</button><label class="btn">Yedekten yükle<input type="file" id="bkin" accept="application/json,.json"></label></div></section>`:''}
-  <section class="card"><h2>Hakkında</h2><p class="hint">Aidat Takipçisi · sürüm 4 · ${local?'veriler bu cihazda saklanır, internetsiz çalışır':'paylaşılan kayıt'}</p></section>`;
+  <section class="card"><h2>Hakkında</h2><p class="hint">Aidat Takipçisi · sürüm 5 · ${local?'veriler bu cihazda saklanır, internetsiz çalışır':'paylaşılan kayıt'}</p>
+    ${local?'<p class="hint" style="margin-top:8px"><a href="gizlilik.html" style="color:var(--pinkink);font-weight:600">Gizlilik politikası</a></p>':''}</section>`;
 }
 
 /* ---------- alt sayfalar ---------- */
@@ -383,7 +396,7 @@ const SH={
   const f=S.flats.find(x=>x.id===id);if(!f){hideSheet();return''}
   const d=debtOf(f,dueMonths()),ph=phoneIntl(f.phone);
   const wa=ph?`https://wa.me/${ph}${d.n?'?text='+encodeURIComponent(remindText(f,d)):''}`:'';
-  return `<div class="sh-h"><span class="badge ${d.n?'o':''}">${esc(f.no)}</span><div><h2 id="shtitle">Daire ${esc(f.no)}</h2><p>${esc(f.owner||'İsim girilmedi')}</p></div><button class="x" data-a="close" aria-label="Kapat">×</button></div>
+  return `<div class="sh-h"><span class="badge ${d.n?'o':''}">${esc(f.no)}</span><div><h2 id="shtitle">Daire ${esc(f.no)}</h2><p>${esc(f.owner||'İsim girilmedi')}</p></div><button class="xb" data-a="close" aria-label="Kapat">×</button></div>
    <div class="acts"><a class="act" href="${ph?'tel:+'+ph:'#'}" aria-disabled="${!ph}">${ic('tel')}Ara</a><a class="act" href="${esc(wa||'#')}" target="_blank" rel="noopener" aria-disabled="${!ph}">${ic('wa')}${d.n?'Hatırlat':'WhatsApp'}</a><button class="act edit" data-a="editflat" data-f="${esc(f.id)}">${ic('edit')}Düzenle</button></div>
    ${!ph?'<p class="hint" style="margin:-8px 0 14px">Arama ve WhatsApp için Düzenle’den telefon ekleyin.</p>':''}
    <div class="debt ${d.n?'o':''}">${d.n?`<b>${tl(d.amt)}</b> · ${d.n} ay borç<br><small>${d.ms.map(ymLabel).join(', ')}</small>`:'<b>Borcu yok</b><br><small>Tüm aidatlar ödenmiş.</small>'}</div>
@@ -393,7 +406,7 @@ const SH={
  },
  flatForm({id}){
   const f=id?S.flats.find(x=>x.id===id):null;
-  return `<div class="sh-h"><div><h2 id="shtitle">${f?'Daire '+esc(f.no)+' düzenle':'Yeni daire'}</h2></div><button class="x" data-a="close" aria-label="Kapat">×</button></div>
+  return `<div class="sh-h"><div><h2 id="shtitle">${f?'Daire '+esc(f.no)+' düzenle':'Yeni daire'}</h2></div><button class="xb" data-a="close" aria-label="Kapat">×</button></div>
    <form class="f" id="ff" data-id="${esc(id||'')}"><div class="two"><label>Daire no<input id="fn" required maxlength="10" value="${esc(f?f.no:'')}" placeholder="ör. 4"></label>
    <label>Telefon<input id="fp" type="tel" inputmode="tel" maxlength="20" value="${esc(f?f.phone:'')}" placeholder="05xx xxx xx xx"></label></div>
    <label>Sakin adı<input id="fo" maxlength="60" value="${esc(f?f.owner:'')}" placeholder="Ad soyad" autocomplete="off"></label>
@@ -401,14 +414,14 @@ const SH={
  },
  exp({id}){
   const e=id?S.exps.find(x=>x.id===id):null;if(e)expCat=e.cat;
-  return `<div class="sh-h"><div><h2 id="shtitle">${e?'Gideri düzenle':'Yeni gider'}</h2></div><button class="x" data-a="close" aria-label="Kapat">×</button></div>
+  return `<div class="sh-h"><div><h2 id="shtitle">${e?'Gideri düzenle':'Yeni gider'}</h2></div><button class="xb" data-a="close" aria-label="Kapat">×</button></div>
    <form class="f" id="ef" data-id="${esc(id||'')}"><label>Tutar (₺)<input class="big" id="ea" inputmode="decimal" required placeholder="0" value="${e?e.amt:''}"></label>
    <div><div class="hint" style="margin-bottom:8px;font-weight:500">Kalem</div><div class="chips" id="echips">${CATS.map(c=>`<button type="button" data-a="cat" data-v="${c}" aria-pressed="${c===expCat}">${c}</button>`).join('')}</div></div>
    <div class="two"><label>Tarih<input type="date" id="ed" required value="${esc(e?e.date:today())}"></label><label>Açıklama<input id="et" maxlength="80" value="${esc(e?e.desc:'')}" placeholder="İsteğe bağlı"></label></div>
    <div class="btns"><button class="btn pri">${e?'Kaydet':'Gideri ekle'}</button>${e?`<button type="button" class="btn dan" data-a="delexp" data-id="${esc(e.id)}">Gideri sil</button>`:''}</div></form>`;
  },
  bulk(){
-  return `<div class="sh-h"><div><h2 id="shtitle">Numaralı daire ekle</h2><p>Ör. 1’den 12’ye kadar daireler</p></div><button class="x" data-a="close" aria-label="Kapat">×</button></div>
+  return `<div class="sh-h"><div><h2 id="shtitle">Numaralı daire ekle</h2><p>Ör. 1’den 12’ye kadar daireler</p></div><button class="xb" data-a="close" aria-label="Kapat">×</button></div>
    <form class="f" id="bf"><div class="two"><label>İlk no<input id="b1" inputmode="numeric" enterkeyhint="next" value="1"></label><label>Son no<input id="b2" inputmode="numeric" enterkeyhint="go" value="8"></label></div>
    <button class="btn pri">Daireleri ekle</button></form>`;
  },
@@ -416,7 +429,7 @@ const SH={
   return `<div class="sh-h"><div><h2 id="shtitle">Emin misiniz?</h2><p>${esc(msg)}</p></div></div><div class="btns"><button class="btn dan" data-a="ok">${esc(label)}</button><button class="btn" data-a="close">Vazgeç</button></div>`;
  },
  text({title,txt}){
-  return `<div class="sh-h"><div><h2 id="shtitle">${esc(title)}</h2><p>Metni seçip kopyalayın.</p></div><button class="x" data-a="close" aria-label="Kapat">×</button></div><textarea class="out" readonly>${esc(txt)}</textarea>`;
+  return `<div class="sh-h"><div><h2 id="shtitle">${esc(title)}</h2><p>Metni seçip kopyalayın.</p></div><button class="xb" data-a="close" aria-label="Kapat">×</button></div><textarea class="out" readonly>${esc(txt)}</textarea>`;
  }
 };
 function openSheet(kind,arg={}){
@@ -537,8 +550,10 @@ render();
 (async()=>{
   try{if(window.claude&&claude.use)db=await claude.use('db')}catch(e){db=null}
   if(db){try{const u=await claude.use('user');if(u&&u.canEdit){const c=await u.canEdit();if(c===false)ro=true}}catch(e){}note('Bağlanıyor…');subscribe()}
-  else{loadLocal();local=true;note(`${ML[now.getMonth()]} ${now.getFullYear()} · bu cihazda saklanır`)}
+  else{if(/[?&]demo\b/.test(location.search))loadDemo();else loadLocal();local=true;note(`${ML[now.getMonth()]} ${now.getFullYear()} · bu cihazda saklanır`)}
   ready=true;render();
+  const ac=demo&&new URLSearchParams(location.search).get('ac');
+  if(ac==='gider')openSheet('exp',{id:null});else if(ac)openSheet('flat',{id:ac});
 })();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude){
   navigator.serviceWorker.register('sw.js').then(reg=>{
