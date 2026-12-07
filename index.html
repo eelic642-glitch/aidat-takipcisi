@@ -370,7 +370,7 @@ function vAyar(){
     <button class="btn pri">Kaydet</button></form></section>
   ${local?`<section class="card edit"><h2>Yedek</h2><p class="hint" style="margin-bottom:12px">${bk?'Son yedek: '+esc(dLabel(bk))+'. ':''}Veriler yalnızca bu telefonda. Ayda bir yedek alıp WhatsApp’a ya da Drive’a kaydedin.</p>
     <div class="bk"><button class="btn pri" data-a="backup">Yedek al</button><label class="btn">Yedekten yükle<input type="file" id="bkin" accept="application/json,.json"></label></div></section>`:''}
-  <section class="card"><h2>Hakkında</h2><p class="hint">Aidat Takipçisi · sürüm 2 · ${local?'veriler bu cihazda saklanır, internetsiz çalışır':'paylaşılan kayıt'}</p></section>`;
+  <section class="card"><h2>Hakkında</h2><p class="hint">Aidat Takipçisi · sürüm 3 · ${local?'veriler bu cihazda saklanır, internetsiz çalışır':'paylaşılan kayıt'}</p></section>`;
 }
 
 /* ---------- alt sayfalar ---------- */
@@ -425,7 +425,10 @@ function drawSheet(first){
   if(first){$('sheet').scrollTop=0;const i=$('shb').querySelector('input:not([type=date]):not([type=file])');setTimeout(()=>(i&&!sheet.arg.id&&sheet.kind!=='flat'?i:$('sheet')).focus({preventScroll:true}),260)}else $('sheet').scrollTop=sc;
 }
 function hideSheet(){sheet=null;onOk=null;$('shw').classList.remove('shon');document.body.classList.remove('lock');if($('shw').contains(document.activeElement))document.activeElement.blur()}
-function closeSheet(){if(history.state&&history.state.sheet)history.back();else hideSheet()}
+function closeSheet(){
+  if(history.state&&history.state.sheet){history.back();setTimeout(()=>{if(sheet)hideSheet()},400)}
+  else hideSheet();
+}
 $('sheet').tabIndex=-1;
 function confirmSheet(msg,label,fn){onOk=fn;openSheet('confirm',{msg,label})}
 addEventListener('popstate',()=>{if(sheet)hideSheet();const h=location.hash.slice(1);const nv=V.includes(h)?h:'ozet';if(nv!==view){view=nv;render();scrollTo(0,0)}});
@@ -517,7 +520,15 @@ render();
   else{loadLocal();local=true;note(`${ML[now.getMonth()]} ${now.getFullYear()} · bu cihazda saklanır`)}
   ready=true;render();
 })();
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  let had=!!navigator.serviceWorker.controller,pend=false;
+  const reloadIfIdle=()=>{if(sheet){pend=true;return}location.reload()};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)reloadIfIdle();had=true});
+  addEventListener('popstate',()=>{if(pend&&!sheet)setTimeout(()=>location.reload(),300)});
+}
 }
 </script>
 </body>
