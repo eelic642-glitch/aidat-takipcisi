@@ -113,7 +113,8 @@ table.g{border-collapse:collapse}
 /* alt sayfa */
 .scrim{position:fixed;inset:0;z-index:8;background:#0008;opacity:0;pointer-events:none;transition:opacity .2s}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;max-width:760px;margin:0 auto;background:var(--card);border-radius:24px 24px 0 0;max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:8px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);visibility:hidden}
-.shon .scrim{opacity:1;pointer-events:auto}.shon .sheet{transform:none;visibility:visible}
+#shw.shon .scrim{opacity:1;pointer-events:auto}#shw.shon .sheet{transform:none;visibility:visible}
+body.lock{overflow:hidden}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
 .sh-h{display:flex;align-items:center;gap:14px;margin-bottom:16px}
 .sh-h h2{font-size:24px}.sh-h p{margin:2px 0 0;color:var(--mute)}
@@ -147,6 +148,7 @@ form.f{display:grid;gap:14px}
 textarea.out{width:100%;min-height:160px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,sans-serif}
 /* bildirim */
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:10;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;gap:6px;align-items:center;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 10px 30px #0005;transition:opacity .2s,transform .2s;font-size:15px}
+.hasfab #toast{bottom:calc(148px + env(safe-area-inset-bottom))}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{border:0;background:none;color:var(--pink);font-weight:700;min-height:40px;padding:0 12px;white-space:nowrap}
 .ro .edit{display:none!important}
@@ -267,6 +269,7 @@ function render(){
   if(view==='gider'){fab.hidden=false;fab.innerHTML=ic('plus')+'Gider';fab.dataset.a='newexp'}
   else if(view==='daire'){fab.hidden=false;fab.innerHTML=ic('plus')+'Daire';fab.dataset.a='newflat'}
   else fab.hidden=true;
+  document.body.classList.toggle('hasfab',!fab.hidden&&!ro);
   $('main').innerHTML=ready?({ozet:vOzet,tahsilat:vTahsilat,gider:vGider,daire:vDaire,ayar:vAyar}[view])():'<div class="empty">Yükleniyor…</div>';
   if(view==='tahsilat'&&tMode==='ay')drawTList();
   if(view==='daire')drawDList();
@@ -415,13 +418,13 @@ const SH={
 function openSheet(kind,arg={}){
   const was=!!sheet;sheet={kind,arg};
   if(!was&&!(history.state&&history.state.sheet))try{history.pushState({sheet:1,v:view},'')}catch(e){}
-  drawSheet(true);document.body.classList.add('shon');$('shw').classList.add('shon');
+  drawSheet(true);document.body.classList.add('lock');$('shw').classList.add('shon');
 }
 function drawSheet(first){
   if(!sheet)return;const sc=$('sheet').scrollTop;$('shb').innerHTML=SH[sheet.kind](sheet.arg);
   if(first){$('sheet').scrollTop=0;const i=$('shb').querySelector('input:not([type=date]):not([type=file])');setTimeout(()=>(i&&!sheet.arg.id&&sheet.kind!=='flat'?i:$('sheet')).focus({preventScroll:true}),260)}else $('sheet').scrollTop=sc;
 }
-function hideSheet(){sheet=null;onOk=null;$('shw').classList.remove('shon')}
+function hideSheet(){sheet=null;onOk=null;$('shw').classList.remove('shon');document.body.classList.remove('lock');if($('shw').contains(document.activeElement))document.activeElement.blur()}
 function closeSheet(){if(history.state&&history.state.sheet)history.back();else hideSheet()}
 $('sheet').tabIndex=-1;
 function confirmSheet(msg,label,fn){onOk=fn;openSheet('confirm',{msg,label})}
