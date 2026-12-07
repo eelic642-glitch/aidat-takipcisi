@@ -1,6 +1,6 @@
 // Aidat Takipçisi: çevrimdışı çalışma için önbellek.
 // Sayfayı güncellediğinizde VERSION değerini artırın.
-const VERSION = 'aidat-v4';
+const VERSION = 'aidat-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#06222e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -112,9 +112,13 @@ table.g{border-collapse:collapse}
 .fab svg{width:24px;height:24px}.fab[hidden]{display:none}
 /* alt sayfa */
 .scrim{position:fixed;inset:0;z-index:8;background:#0008;opacity:0;pointer-events:none;transition:opacity .2s}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;max-width:760px;margin:0 auto;background:var(--card);border-radius:24px 24px 0 0;max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:8px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+.sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:9;max-width:760px;margin:0 auto;background:var(--card);border-radius:24px 24px 0 0;max-height:calc(var(--vh,100dvh) * .9);scroll-padding:16px 0 24px;overflow:auto;overscroll-behavior:contain;padding:8px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);visibility:hidden}
 #shw.shon .scrim{opacity:1;pointer-events:auto}#shw.shon .sheet{transform:none;visibility:visible}
 body.lock{overflow:hidden}
+body.typing .tabs,body.typing .fab{display:none}
+body.typing .app{padding-bottom:24px}
+body.typing #toast{bottom:calc(16px + var(--kb,0px))}
+body.typing .sheet{padding-bottom:16px}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
 .sh-h{display:flex;align-items:center;gap:14px;margin-bottom:16px}
 .sh-h h2{font-size:24px}.sh-h p{margin:2px 0 0;color:var(--mute)}
@@ -370,7 +374,7 @@ function vAyar(){
     <button class="btn pri">Kaydet</button></form></section>
   ${local?`<section class="card edit"><h2>Yedek</h2><p class="hint" style="margin-bottom:12px">${bk?'Son yedek: '+esc(dLabel(bk))+'. ':''}Veriler yalnızca bu telefonda. Ayda bir yedek alıp WhatsApp’a ya da Drive’a kaydedin.</p>
     <div class="bk"><button class="btn pri" data-a="backup">Yedek al</button><label class="btn">Yedekten yükle<input type="file" id="bkin" accept="application/json,.json"></label></div></section>`:''}
-  <section class="card"><h2>Hakkında</h2><p class="hint">Aidat Takipçisi · sürüm 3 · ${local?'veriler bu cihazda saklanır, internetsiz çalışır':'paylaşılan kayıt'}</p></section>`;
+  <section class="card"><h2>Hakkında</h2><p class="hint">Aidat Takipçisi · sürüm 4 · ${local?'veriler bu cihazda saklanır, internetsiz çalışır':'paylaşılan kayıt'}</p></section>`;
 }
 
 /* ---------- alt sayfalar ---------- */
@@ -405,7 +409,7 @@ const SH={
  },
  bulk(){
   return `<div class="sh-h"><div><h2 id="shtitle">Numaralı daire ekle</h2><p>Ör. 1’den 12’ye kadar daireler</p></div><button class="x" data-a="close" aria-label="Kapat">×</button></div>
-   <form class="f" id="bf"><div class="two"><label>İlk no<input id="b1" inputmode="numeric" value="1"></label><label>Son no<input id="b2" inputmode="numeric" value="8"></label></div>
+   <form class="f" id="bf"><div class="two"><label>İlk no<input id="b1" inputmode="numeric" enterkeyhint="next" value="1"></label><label>Son no<input id="b2" inputmode="numeric" enterkeyhint="go" value="8"></label></div>
    <button class="btn pri">Daireleri ekle</button></form>`;
  },
  confirm({msg,label}){
@@ -501,6 +505,22 @@ async function backup(){
   if(!done){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
   try{localStorage.setItem(BK,today())}catch(e){}render();toast('Yedek hazırlandı');
 }
+
+/* ---------- klavye ---------- */
+// Klavye açılınca alt sayfayı klavyenin üstüne taşı, odaklanan alanı görünür yap, alt sekmeleri gizle.
+const vv=window.visualViewport,root=document.documentElement;
+function kbSync(){
+  if(!vv)return;
+  const kb=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));
+  root.style.setProperty('--kb',kb+'px');root.style.setProperty('--vh',Math.round(vv.height)+'px');
+  const a=document.activeElement;if(a&&a.matches&&a.matches('#sheet input,#sheet textarea'))a.scrollIntoView({block:'nearest'});
+}
+if(vv){vv.addEventListener('resize',kbSync);vv.addEventListener('scroll',kbSync);kbSync()}
+const isText=el=>el&&el.matches&&el.matches('input:not([type=date]):not([type=month]):not([type=file]),textarea');
+document.addEventListener('focusin',e=>{if(!isText(e.target))return;document.body.classList.add('typing');
+  setTimeout(()=>{if(document.activeElement===e.target)e.target.scrollIntoView({block:'center',behavior:'smooth'})},300)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='b1'){e.preventDefault();$('b2').focus();$('b2').select()}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!isText(document.activeElement))document.body.classList.remove('typing')},120));
 
 /* ---------- başlat ---------- */
 function note(t){$('mode').textContent=t}
